@@ -393,10 +393,15 @@ class _EditUserState extends State<EditUser> {
     final pickedImage = await picker.pickImage(source: ImageSource.gallery);
 
     if (pickedImage != null) {
+      const imgurClientId = String.fromEnvironment('IMGUR_CLIENT_ID');
+      if (imgurClientId.isEmpty) {
+        print('Image upload disabled: IMGUR_CLIENT_ID not configured via --dart-define.');
+        return;
+      }
       var request = http.MultipartRequest('POST', Uri.parse('https://api.imgur.com/3/image'));
       request.files.add(await http.MultipartFile.fromPath('image', pickedImage.path));
       request.headers.addAll({
-        'Authorization': 'Client-ID 61abcb0628de673'
+        'Authorization': 'Client-ID $imgurClientId'
       });
 
       var response = await request.send();

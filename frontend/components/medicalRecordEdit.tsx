@@ -4,6 +4,7 @@ import { Tabs } from "@/components/ui/tabs";
 import React, { useEffect, useState } from "react";
 import { FaPencilAlt } from "react-icons/fa";
 import EditModal from "./editModal";
+import { BASE_URL } from "@/services/api";
 interface Patient {
     id: number;
     age: number;
@@ -53,7 +54,7 @@ const medicalRecordEdit = ({ currentPatient }: { currentPatient: Patient | undef
     };
     async function fetchMedicalRecord() {
         const response = await fetch(
-            `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/medicalRecord/${localStorage.getItem("userId")}/${currentPatient?.id}?token=${localStorage.getItem("accessToken")}`,
+            `${BASE_URL}/get/medicalRecord/${localStorage.getItem("userId")}/${currentPatient?.id}`,
             { headers }
         );
         const data = await response.json();

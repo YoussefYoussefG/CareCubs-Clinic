@@ -40,14 +40,43 @@ def require_admin(
     payload = decode_token(token)
 
     user_id = payload.get("user_id")
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Invalid token payload")
+    user_type = payload.get("type")
+    if not user_id or user_type != "user":
+        raise HTTPException(status_code=403, detail="Admin access required")
 
     admin = db.query(models.User).filter(models.User.userId == user_id).first()
     if not admin or admin.role != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
 
     return admin
+
+
+def require_staff_or_admin(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(database.get_db),
+) -> models.User:
+    """Dependency: Verify the current user is staff or admin."""
+    token = credentials.credentials
+    payload = decode_token(token)
+
+    user_id = payload.get("user_id")
+    user_type = payload.get("type")
+    if not user_id or user_type != "user":
+        raise HTTPException(status_code=403, detail="Staff or admin access required")
+
+    user = db.query(models.User).filter(models.User.userId == user_id).first()
+    if not user or user.role not in ("staff", "admin"):
+        raise HTTPException(status_code=403, detail="Staff or admin access required")
+
+    return user
+
+
+def verify_user_or_admin(current_user, target_user_id: int) -> None:
+    """Raise 403 unless current_user is the target User or an admin."""
+    if not isinstance(current_user, models.User):
+        raise HTTPException(status_code=403, detail="Access denied")
+    if current_user.role != "admin" and current_user.userId != target_user_id:
+        raise HTTPException(status_code=403, detail="Access denied")
 
 def require_doctor(
     credentials: HTTPAuthorizationCredentials = Depends(security),

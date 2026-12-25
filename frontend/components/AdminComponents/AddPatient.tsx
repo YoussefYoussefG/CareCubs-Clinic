@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Transition } from '@headlessui/react';
 import { cn } from "@/utils/cn";
 import { CircularProgress } from '@mui/material';
+import { BASE_URL } from "@/services/api";
 
 const BottomGradient = () => {
     return (
@@ -47,7 +48,7 @@ const AddPatient = ({ openModal, setOpenModal }: { openModal: boolean, setOpenMo
             body: JSON.stringify(formData),
         };
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_NAME}/add/patient/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`, requestOptions);
+            const response = await fetch(`${BASE_URL}/add/patient/${localStorage.getItem("userId")}`, requestOptions);
             if (response.status === 201 || response.status === 200) {
                 setLoading(false)
                 setOpenModal(!openModal)

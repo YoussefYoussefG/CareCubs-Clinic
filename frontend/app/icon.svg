@@ -1,0 +1,16 @@
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="carecubs-favicon-grad" x1="14" y1="14" x2="86" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <circle cx="25" cy="28" r="15" fill="url(#carecubs-favicon-grad)"/>
+  <circle cx="75" cy="28" r="15" fill="url(#carecubs-favicon-grad)"/>
+  <circle cx="25" cy="28" r="7.5" fill="#5EEAD4" opacity="0.6"/>
+  <circle cx="75" cy="28" r="7.5" fill="#5EEAD4" opacity="0.6"/>
+  <path d="M50 25C72 25 86 37.5 86 56.5C86 75.5 72 88 50 88C28 88 14 75.5 14 56.5C14 37.5 28 25 50 25Z" fill="url(#carecubs-favicon-grad)"/>
+  <path d="M50 75.5C50 75.5 29 62.6 29 49.4C29 42.6 34.2 37.8 40.5 37.8C44.6 37.8 48 40 50 43.1C52 40 55.4 37.8 59.5 37.8C65.8 37.8 71 42.6 71 49.4C71 62.6 50 75.5 50 75.5Z" fill="#FFFFFF"/>
+  <rect x="46.8" y="46.8" width="6.4" height="14" rx="2" fill="#0D9488"/>
+  <rect x="43" y="50.6" width="14" height="6.4" rx="2" fill="#0D9488"/>
+</svg>

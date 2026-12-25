@@ -41,9 +41,11 @@ app.include_router(reviews.router)
 app.include_router(notification.router)
 
 # Add CORS middleware
+raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -60,9 +62,6 @@ def custom_openapi():
         description="This is the up-to-date documentation for the CareCubs Clinic API.",
         routes=app.routes,
     )
-    openapi_schema["info"]["x-logo"] = {
-        "url": "https://i.imgur.com/jFo7NCX.png"
-    }
     app.openapi_schema = openapi_schema
     return app.openapi_schema
 

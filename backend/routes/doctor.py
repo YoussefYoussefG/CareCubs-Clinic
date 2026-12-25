@@ -1,6 +1,7 @@
 import random
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import database
@@ -56,7 +57,7 @@ async def create_doctor(
         lastName=user.lastName,
         price=user.price,
         role="doctor",
-        profilePicture=user.profilePic if user.profilePic else "https://i.imgur.com/9g7aq8u.png",
+        profilePicture=user.profilePic if user.profilePic and user.profilePic != "https://i.imgur.com/9g7aq8u.png" else None,
         bio=user.bio if user.bio else "Expert pediatrician dedicated to providing compassionate and comprehensive care for your child's health and well-being."
     )
 
@@ -110,22 +111,31 @@ async def get_doctor_by_id(
     response_model=list[schemas.DoctorList],
 )
 async def doctor_list(db: Session = Depends(database.get_db)):
+    review_stats = (
+        db.query(
+            models.Review.doctorId,
+            func.count(models.Review.id).label("num_reviews"),
+            func.avg(models.Review.rating).label("avg_rating"),
+        )
+        .group_by(models.Review.doctorId)
+        .all()
+    )
+    stats_map = {
+        row.doctorId: (int(row.num_reviews), round(float(row.avg_rating), 2) if row.avg_rating is not None else 0)
+        for row in review_stats
+    }
+
     doctors = db.query(models.Doctor).all()
     if not doctors:
-        raise HTTPException(status_code=404, detail="No doctors found")
+        return []
 
     doctors_data = []
     for doctor in doctors:
-        title = f"Dr. {doctor.firstName} {doctor.lastName}"
-        reviews = db.query(models.Review).filter(models.Review.doctorId == doctor.id).all()
-        num_reviews = len(reviews)
-        total_rating = sum(r.rating for r in reviews)
-        avg_rating = round(total_rating / num_reviews, 2) if num_reviews > 0 else 0
-
+        num_reviews, avg_rating = stats_map.get(doctor.id, (0, 0))
         doctors_data.append({
-            "title": title,
+            "title": f"Dr. {doctor.firstName} {doctor.lastName}",
             "link": "/Signup",
-            "thumbnail": doctor.profilePicture,
+            "thumbnail": doctor.profilePicture if doctor.profilePicture != "https://i.imgur.com/9g7aq8u.png" else None,
             "id": doctor.id,
             "numberOfReviews": num_reviews,
             "avarageRating": avg_rating,
@@ -169,6 +179,9 @@ async def get_own_doctor_profile(
     doctor: models.Doctor = Depends(deps.require_doctor),
     db: Session = Depends(database.get_db),
 ):
+    if doctor.id != doctorId:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
+
     db_doctor = db.query(models.Doctor).filter(models.Doctor.id == doctorId).first()
     if not db_doctor:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found.")
@@ -189,36 +202,6 @@ async def get_own_doctor_profile(
     }
 
 
-@router.get(
-    "/get/doctor/{doctorId}/{adminId}",
-    description="Get doctor profile by admin.",
-)
-async def get_doctor_by_admin(
-    doctorId: int,
-    adminId: int,
-    admin: models.User = Depends(deps.require_admin),
-    db: Session = Depends(database.get_db),
-):
-    doctor = db.query(models.Doctor).filter(models.Doctor.id == doctorId).first()
-    if not doctor:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found.")
-
-    return {
-        "doctorId": doctor.id,
-        "firstName": doctor.firstName,
-        "lastName": doctor.lastName,
-        "email": doctor.email,
-        "userName": doctor.userName,
-        "createdAt": str(doctor.createdAt),
-        "profilePicture": doctor.profilePicture,
-        "role": doctor.role,
-        "rating": doctor.rating,
-        "numberOfRating": doctor.numberOfRating,
-        "price": doctor.price,
-        "bio": doctor.bio,
-    }
-
-
 # ─── Analytics ───────────────────────────────────────────────────────────────
 
 @router.get(
@@ -230,13 +213,12 @@ async def get_doctors_total_price(
     admin: models.User = Depends(deps.require_admin),
     db: Session = Depends(database.get_db),
 ):
-    appointments = db.query(models.Appointment).all()
-    total_price = 0
-    for appointment in appointments:
-        doctor = db.query(models.Doctor).filter(models.Doctor.id == appointment.doctorId).first()
-        if doctor:
-            total_price += doctor.price
-    return {"totalPrice": total_price}
+    total_price = (
+        db.query(func.coalesce(func.sum(models.Doctor.price), 0))
+        .join(models.Appointment, models.Appointment.doctorId == models.Doctor.id)
+        .scalar()
+    )
+    return {"totalPrice": int(total_price or 0)}
 
 
 @router.get(
@@ -265,6 +247,9 @@ async def update_doctor(
     current_doctor: models.Doctor = Depends(deps.require_doctor),
     db: Session = Depends(database.get_db),
 ):
+    if current_doctor.id != doctorId:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
+
     # Check username uniqueness
     if db.query(models.Doctor).filter(
         models.Doctor.userName == doctor.userName, models.Doctor.id != doctorId
@@ -280,6 +265,12 @@ async def update_doctor(
     existing = db.query(models.Doctor).filter(models.Doctor.id == doctorId).first()
     if not existing:
         raise HTTPException(status_code=404, detail="Doctor not found")
+
+    if doctor.password != "" and not utils.is_complex_password(doctor.password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password is not complex enough. It must be at least 8 characters long, contain uppercase, lowercase, digit, and special characters.",
+        )
 
     hashed_password = existing.password if doctor.password == "" else utils.hash(doctor.password)
 
@@ -338,6 +329,12 @@ async def update_doctor_by_admin(
     if not existing:
         raise HTTPException(status_code=404, detail="Doctor not found")
 
+    if doctor.password != "" and not utils.is_complex_password(doctor.password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password is not complex enough. It must be at least 8 characters long, contain uppercase, lowercase, digit, and special characters.",
+        )
+
     hashed_password = existing.password if doctor.password == "" else utils.hash(doctor.password)
 
     db.query(models.Doctor).filter(models.Doctor.id == doctor.doctorId).update({
@@ -382,8 +379,10 @@ async def delete_doctor(
     if not doctor:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found.")
 
-    # Delete associated appointments first
+    # Delete associated records first to satisfy FK constraints
     db.query(models.Appointment).filter(models.Appointment.doctorId == doctorId).delete()
+    db.query(models.Review).filter(models.Review.doctorId == doctorId).delete()
+    db.query(models.MRAccess).filter(models.MRAccess.doctorId == doctorId).delete()
     db.delete(doctor)
     db.commit()
 

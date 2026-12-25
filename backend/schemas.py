@@ -63,7 +63,7 @@ class UpdateUser(BaseModel):
     lastName: str
     phoneNumber: Optional[str] = None
     age: Optional[int] = None
-    profilePicture: str
+    profilePicture: Optional[str] = None
 
 
 class UpdateUserAdmin(UpdateUser):
@@ -119,7 +119,7 @@ class UpdateDoctor(BaseModel):
     password: str
     firstName: str
     lastName: str
-    profilePic: str
+    profilePic: Optional[str] = None
     price: int
     bio: Optional[str] = None
 
@@ -174,13 +174,13 @@ class ReturnPatient(BaseModel):
     lastName: str
     parentFirstName: str
     parentLastName: str
-    parentPic: str
+    parentPic: Optional[str] = None
     age: int
     id: int
 
 
 class PatientListItem(BaseModel):
-    parentPic: str
+    parentPic: Optional[str] = None
     patientFirstName: str
     patientLastName: str
     parentFirstName: str
@@ -229,7 +229,7 @@ class AllAppointment(BaseModel):
     doctorId: int
     doctorFirstName: str
     doctorLastName: str
-    parentPic: str
+    parentPic: Optional[str] = None
     appointmentDate: str
     From: int
     To: int

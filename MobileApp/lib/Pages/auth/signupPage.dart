@@ -43,8 +43,8 @@ Future<void> signUp() async {
   String phone = _phoneController.text;
   String email = _emailController.text;
 
-  // Use the correct URL for signup
-  final url = Uri.parse('https://pediatric-pulse.onrender.com/signup');
+  // Use the configured API base URL for signup
+  final url = Uri.parse(routes.register);
 
   final headers = {
     'accept': 'application/json',

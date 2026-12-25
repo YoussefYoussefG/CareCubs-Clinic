@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import React, { SetStateAction, useState } from 'react';
 import { CircularProgress } from '@mui/material';
+import { BASE_URL } from "@/services/api";
 
 
 interface Patient {
@@ -50,7 +51,7 @@ const changePatientInfo = ({ currentPatient }: { currentPatient: Patient | undef
             body: JSON.stringify(formData),
         };
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_NAME}/update/patient/${currentPatient?.id}/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`, requestOptions);
+            const response = await fetch(`${BASE_URL}/update/patient/${currentPatient?.id}/${localStorage.getItem("userId")}`, requestOptions);
             if (response.status === 201 || response.status === 200) {
                 setLoading(false)
                 location.reload()

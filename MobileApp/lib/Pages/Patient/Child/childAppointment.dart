@@ -173,7 +173,7 @@ class _ChildAppointmentState extends State<ChildAppointment> {
               width: 30,
               height: 30,
               child: const Image(
-                image: AssetImage('assets/icon/editProfile.png'),
+                image: AssetImage('assets/icon/edit_profile.png'),
               ),
             ),
             backgroundColor: const Color(0xFFFFB561),

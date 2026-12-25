@@ -58,7 +58,13 @@ const NavbarLanding = () => {
 
                 {/* Mobile Menu Toggle */}
                 <div className="lg:hidden flex items-center">
-                    <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-teal-100/70 hover:text-teal-300 transition-colors">
+                    <button
+                        type="button"
+                        aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+                        aria-expanded={isMobileMenuOpen}
+                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                        className="text-teal-100/70 hover:text-teal-300 transition-colors"
+                    >
                         {isMobileMenuOpen ? <FaTimes size={24} /> : <FaBars size={24} />}
                     </button>
                 </div>

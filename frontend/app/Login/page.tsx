@@ -1,153 +1,162 @@
 "use client";
-import React, { useState } from 'react'
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/utils/cn";
-import { WavyBackground } from '@/components/ui/wavy-background';
-import { IconBrandGoogle } from "@tabler/icons-react";
-import { CircularProgress } from '@mui/material';
 import Link from 'next/link';
-const BottomGradient = () => {
-  return (
-    <>
-      <span className="group-hover/btn:opacity-100 block transition duration-500 opacity-0 absolute h-px w-full -bottom-px inset-x-0 bg-gradient-to-r from-transparent via-teal-500 to-transparent" />
-      <span className="group-hover/btn:opacity-100 blur-sm block transition duration-500 opacity-0 absolute h-px w-1/2 mx-auto -bottom-px inset-x-10 bg-gradient-to-r from-transparent via-teal-500 to-transparent" />
-    </>
-  );
-};
+import { CircularProgress } from '@mui/material';
+import { IconBrandGoogle } from '@tabler/icons-react';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/utils/cn';
+import { WavyBackground } from '@/components/ui/wavy-background';
+import LogoMark from '@/components/LogoMark';
+import { BASE_URL } from '@/services/api';
+import { useAuth } from '@/context/AuthContext';
+
 const LabelInputContainer = ({
   children,
   className,
 }: {
   children: React.ReactNode;
   className?: string;
-}) => {
-  return (
-    <div className={cn("flex flex-col space-y-2 w-full", className)}>
-      {children}
-    </div>
-  );
-};
-const login = () => {
+}) => <div className={cn('flex flex-col space-y-2 w-full', className)}>{children}</div>;
+
+const LoginPage = () => {
   const [formData, setFormData] = useState({
-    username: "",
-    password: ""
-  })
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+    username: '',
+    password: '',
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const { login } = useAuth();
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    setLoading(true)
-    setError(null)
     e.preventDefault();
-    const requestOptions = {
-      method: "POST",
-      headers: {
-        "Content-type": "application/json"
-      },
-      body: JSON.stringify(formData),
-    };
+    setLoading(true);
+    setError(null);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_NAME}/login`, requestOptions);
-      const data = await response.json();
+      const response = await fetch(`${BASE_URL}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const data = await response.json().catch(() => null);
 
-      if (response.status === 200 || response.status === 201) {
-        setLoading(false)
-        localStorage.setItem("accessToken", data[0].accessToken)
-        localStorage.setItem("userId", data[0].userId)
-        localStorage.setItem("role", data[0].role)
+      if (response.ok && Array.isArray(data) && data[0]) {
+        const { accessToken, role, userId } = data[0];
+        login(accessToken, role, String(userId));
 
-        if (localStorage.getItem("role") === "doctor") {
-          router.push(`/Home/DoctorPortal/${localStorage.getItem('userId')}`)
+        if (role === 'doctor') {
+          router.push(`/Home/DoctorPortal/${userId}`);
+        } else if (role === 'customer') {
+          router.push(`/Home/PatientPortal/${userId}`);
+        } else if (role === 'staff') {
+          router.push(`/Home/StaffPortal/${userId}`);
+        } else if (role === 'admin') {
+          router.push(`/Home/AdminPanel/${userId}`);
+        } else {
+          setError('Unrecognized account role.');
         }
-        else if (localStorage.getItem("role") === "customer") {
-          router.push(`/Home/PatientPortal/${localStorage.getItem('userId')}`)
-        }
-        else if (localStorage.getItem("role") === "staff") {
-          router.push(`/Home/StaffPortal/${localStorage.getItem('userId')}`)
-        }
-        else if (localStorage.getItem("role") === "admin") {
-          router.push(`/Home/AdminPanel/${localStorage.getItem('userId')}`)
-        }
+      } else {
+        setError(data?.detail || 'Invalid username or password. Please try again.');
       }
-      else {
-        setLoading(false)
-        setError(data.detail || "Invalid username or password. Please try again.")
-      }
+    } catch {
+      setError('Unable to connect to the server. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
     }
-    catch (error) {
-      console.error('Error logging in:', error)
-      setLoading(false)
-      setError("Unable to connect to the server. Please check your connection and try again.")
-    }
-  }
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
   };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
+  };
+
   return (
-    <WavyBackground className="max-w-4xl h-screen mx-auto flex justify-self-center" backgroundFill="#f3f4f6" colors={["#CCFBF1", "#99F6E4", "#5EEAD4", "#2DD4BF", "#14B8A6"]}>
-      <div className="max-w-md w-full min-w-[28rem] mx-auto my-auto rounded-none md:rounded-2xl p-4 md:p-8 shadow-input bg-white dark:bg-black">
-        <h2 className="font-bold text-xl text-neutral-800 dark:text-neutral-200">
-          Welcome to <span className="text-teal-600">CareCubs Clinic</span>
-        </h2>
-        <p className="text-neutral-600 text-sm max-w-sm mt-2 dark:text-neutral-300">
-          Login to go to your portal
+    <WavyBackground
+      containerClassName="relative min-h-screen w-full overflow-x-hidden px-4 py-10"
+      className="w-full max-w-md mx-auto"
+      backgroundFill="#f8fafc"
+      colors={['#CCFBF1', '#99F6E4', '#5EEAD4', '#2DD4BF', '#14B8A6']}
+    >
+      <div className="w-full rounded-2xl p-6 sm:p-8 shadow-xl bg-white/95 backdrop-blur-sm border border-slate-100">
+        <div className="flex justify-center mb-5">
+          <Link href="/" className="hover:opacity-90 transition-opacity">
+            <LogoMark size="md" variant="color" showText />
+          </Link>
+        </div>
+        <h1 className="font-bold text-xl text-slate-900 text-center">
+          Welcome back to <span className="text-teal-600">CareCubs Clinic</span>
+        </h1>
+        <p className="text-slate-500 text-sm text-center mt-1.5">
+          Sign in to access your portal
         </p>
-        <form className="my-8" onSubmit={handleSubmit}>
+
+        <form className="mt-7 space-y-4" onSubmit={handleSubmit}>
           {error && (
-            <div className="mb-4 rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+            <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
               {error}
             </div>
           )}
-          <LabelInputContainer className="mb-4">
-            <Label htmlFor="username">User Name</Label>
-            <Input id="username" name='username' value={formData.username} onChange={handleChange} required placeholder="" type="username" />
+
+          <LabelInputContainer>
+            <Label htmlFor="username">User Name or Email</Label>
+            <Input
+              id="username"
+              name="username"
+              value={formData.username}
+              onChange={handleChange}
+              required
+              autoComplete="username"
+              type="text"
+            />
           </LabelInputContainer>
-          <LabelInputContainer className="mb-4">
+
+          <LabelInputContainer>
             <Label htmlFor="password">Password</Label>
-            <Input id="password" name="password" value={formData.password} onChange={handleChange} required placeholder="" type="password" />
+            <Input
+              id="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              autoComplete="current-password"
+              type="password"
+            />
           </LabelInputContainer>
+
           <button
-            className="bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-900 to-neutral-600 block dark:bg-zinc-800 w-full text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset]"
+            className="bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 flex items-center justify-center w-full text-white rounded-lg h-11 font-semibold shadow-md shadow-teal-500/20 transition-all disabled:opacity-60"
             type="submit"
-            disabled={loading ? true : false}
+            disabled={loading}
           >
-            {loading ? <CircularProgress color="warning" size={"1.3rem"} /> : <p>Log in &rarr;</p>}
-            <BottomGradient />
+            {loading ? <CircularProgress color="inherit" size="1.3rem" /> : 'Log in →'}
           </button>
 
-          <div className="bg-gradient-to-r from-transparent via-neutral-300 dark:via-neutral-700 to-transparent my-8 h-[1px] w-full" />
+          <div className="bg-gradient-to-r from-transparent via-slate-200 to-transparent my-4 h-px w-full" />
+
           <button
-            className="justify-center relative group/btn flex space-x-2 items-center justify-start px-4 w-full text-black rounded-md h-10 font-medium shadow-input bg-gray-50 dark:bg-zinc-900 dark:shadow-[0px_0px_1px_1px_var(--neutral-800)]"
-            type="submit"
+            className="flex items-center justify-center gap-2 px-4 w-full text-slate-400 rounded-lg h-10 font-medium border border-slate-200 bg-slate-50 cursor-not-allowed text-sm"
+            type="button"
+            disabled
+            title="Google sign-in is coming soon"
           >
-            <IconBrandGoogle className="h-4 w-4 text-neutral-800 dark:text-neutral-300" />
-            <span className="text-neutral-700 dark:text-neutral-300 text-sm">
-              Login with Google
-            </span>
-            <BottomGradient />
+            <IconBrandGoogle className="h-4 w-4" />
+            <span>Login with Google (Coming Soon)</span>
           </button>
-          <div className="flex flex-col space-y-4 mt-4">
-            <Link href="/Signup">
-              <button
-                className="justify-center relative group/btn flex space-x-2 items-center justify-start px-4 w-full text-black rounded-md h-10 font-medium shadow-input bg-gray-50 dark:bg-zinc-900 dark:shadow-[0px_0px_1px_1px_var(--neutral-800)]"
-                type="submit"
-              >
-                <span className="text-neutral-700 dark:text-neutral-300 text-sm">
-                  Create an account
-                </span>
-                <BottomGradient />
-              </button>
-            </Link>
-          </div>
+
+          <Link
+            href="/Signup"
+            className="flex items-center justify-center px-4 w-full text-teal-700 rounded-lg h-10 font-medium border border-teal-200 bg-teal-50 hover:bg-teal-100 transition-colors text-sm"
+          >
+            Create an account
+          </Link>
         </form>
       </div>
     </WavyBackground>
-  )
-}
+  );
+};
 
-export default login
+export default LoginPage;

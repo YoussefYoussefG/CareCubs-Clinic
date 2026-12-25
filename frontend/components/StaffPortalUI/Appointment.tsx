@@ -1,172 +1,118 @@
-"use client"
-import React from 'react'
-import { Input} from '../ui/input'
+"use client";
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
 import { Label } from '../ui/label';
 import { cn } from '@/utils/cn';
-import AutocompleteIntroduction from '../ui/DoctorsDropDown';
-import AppointmentDate from '../ui/AppointmentDate';
 import DoctorSelector from '@/components/DoctorSelector';
-import DoctorAppointmentTable from '../appointmentTable'
-import axios from 'axios';
-interface Appointment {
-  id: number,
-  parentId: number,
-  doctorId: number,
-  patientId: number,
-  appointmentDate: string,
-  From: string,
-  To: string,
-  isTaken: true
-};
+import DoctorAppointmentTable from '../appointmentTable';
+import { BASE_URL, getAuthHeaders } from '@/services/api';
+
+interface AppointmentItem {
+  id: number;
+  parentId: number;
+  doctorId: number;
+  patientId: number;
+  appointmentDate: string;
+  From: string;
+  To: string;
+  isTaken: true;
+}
+
 interface Doctor {
   title: string;
   link: string;
-  thumbnail: string;
+  thumbnail: string | null;
   numberOfReviews: number;
   avarageRating: number;
   id: number;
+}
+
+const EMPTY_DOCTOR: Doctor = {
+  title: '',
+  link: '',
+  thumbnail: null,
+  numberOfReviews: 0,
+  avarageRating: 0,
+  id: 0,
 };
-interface Patient {
-  id: number;
-  age: number;
-  firstName: string;
-  lastName: string;
-  parentFirstName: string;
-  parentLastName: string;
-  parentPhoneNumber: string;
-  gender: string;
-  parentId: number;
-};
+
+const LabelInputContainer = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <div className={cn('flex flex-col space-y-2 w-full', className)}>
+    {children}
+  </div>
+);
+
 const Appointment = () => {
-    const LabelInputContainer = ({
-        children,
-        className,
-      }: {
-        children: React.ReactNode;
-        className?: string;
-      }) => {
-        return (
-          <div className={cn("flex flex-col col-span-1 space-y-2 w-full", className)}>
-            {children}
-          </div>
-        );
-      };
-      const [options, setOptions] = React.useState([
-        { value: 'chocolate', label: 'Chocolate' },
-      ])
-    
-  const [doctorList, setDoctorList] = React.useState([] as Doctor[])
-  const [currentPatient, setCurrentPatient] = React.useState({} as Patient | undefined)
-  const [appointments, setAppointments] = React.useState([] as Appointment[])
-  const [selectedDr, setSelectedDr] = React.useState({ title: "", link: "", thumbnail: "/default.jpg", numberOfReviews: 0, avarageRating: 0, id: 0, } as Doctor)
-  const [patientID, setPatientID] = React.useState(Number)
+  const [doctorList, setDoctorList] = useState<Doctor[]>([]);
+  const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
+  const [selectedDr, setSelectedDr] = useState<Doctor>(EMPTY_DOCTOR);
+  const [patientID, setPatientID] = useState<number>(0);
 
-async function fetchDoctorList() {
-    try {
-      const response = await axios.get(`${process.env.NEXT_PUBLIC_SERVER_NAME}/doctorList`,
-      { headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("accessToken")}`
-      } })
-      setDoctorList(response.data)
-      console.log(response.data)
-    } catch (error) {
-      console.error(error)
+  useEffect(() => {
+    async function fetchDoctorList() {
+      try {
+        const response = await axios.get(`${BASE_URL}/doctorList`, {
+          headers: getAuthHeaders(),
+        });
+        if (Array.isArray(response.data)) {
+          setDoctorList(response.data);
+        }
+      } catch (error) {
+        console.error('Failed to load doctors:', error);
+      }
     }
-}
-React.useEffect(() => {
-  setAppointments([
-    {
-      id: 1,
-      parentId: 1,
-      doctorId: 1,
-      patientId: 1,
-      appointmentDate: "2022-01-01",
-      From: "10:00",
-      To: "10:30",
-      isTaken: true
-    },
-    {
-      id: 2,
-      parentId: 1,
-      doctorId: 1,
-      patientId: 1,
-      appointmentDate: "2022-01-01",
-      From: "10:30",
-      To: "11:00",
-      isTaken: true
-    },
-    {
-      id: 3,
-      parentId: 1,
-      doctorId: 1,
-      patientId: 1,
-      appointmentDate: "2022-01-01",
-      From: "11:00",
-      To: "11:30",
-      isTaken: true
-    }
-  ])
-  
-  setCurrentPatient({
-    id: 1,
-    age: 10,
-    firstName: "John",
-    lastName: "Doe",
-    parentFirstName: "Jane",
-    parentLastName: "Doe",
-    parentPhoneNumber: "1234567890",
-    gender: "male",
-    parentId: 1})
-  fetchDoctorList()
-}, [setAppointments]);
-  const handlePatientID = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPatientID(Number(e.target.value))
-  }
+    fetchDoctorList();
+  }, []);
+
   return (
-    <form className= 'm-5 w-screen rounded-md shadow-lg flex-col   bg-zinc-200' >
-        <div className='m-5 text-3xl from-neutral-800 '> Patient  Scheduling </div>
-        <div className=' grid gap-10 grid-cols-1 md:grid-cols-3 m-3'>
-        
-        <LabelInputContainer>
-            <Label> Patient First Name </Label>
-            <Input id="firstname" name='firstName' required placeholder='First Name' type="text" />
-        </LabelInputContainer>
-        <LabelInputContainer>
-            <Label> Patient Last Name </Label>
-            <Input id='lastname'  name='lastname' placeholder='Last Name' type='text' />
-        </LabelInputContainer>
-        <LabelInputContainer>
-            <Label> Patient ID</Label>
-            <Input id='patientcode' value={patientID} onChange={handlePatientID} name='patientcode' placeholder='Patient Code' type='number' />
-        </LabelInputContainer>
-        <LabelInputContainer>
-            
-            <div className=' mt-5 mb-5'><DoctorSelector
-            message='Choose a doctor '
-            doctorList={doctorList} selected={selectedDr}
-            setSelected={setSelectedDr} appointments={appointments}
-            setAppointments={setAppointments} className="pl-4 h-fit"
-          /></div>
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+      <div>
+        <h2 className="text-xl font-bold text-slate-900">Manage Appointments</h2>
+        <p className="text-sm text-slate-500 mt-1">
+          Select a doctor and patient ID to inspect or book available appointment slots.
+        </p>
+      </div>
 
-        </LabelInputContainer>
-        
-        
-        </div>
-        <div className='mt-5' >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
         <LabelInputContainer>
-            <Label className='ml-3'> Pick appointment</Label>
-            <DoctorAppointmentTable selectedDrId={selectedDr.id} appointments={appointments} currentPatientId={patientID} />
+          <Label htmlFor="staff-patient-id">Patient ID</Label>
+          <input
+            id="staff-patient-id"
+            type="number"
+            min={0}
+            value={patientID || ''}
+            onChange={(e) => setPatientID(Number(e.target.value) || 0)}
+            placeholder="Enter patient ID"
+            className="h-10 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
         </LabelInputContainer>
-        </div>
-        {/* <div className='flex justify-end mr-2 mt-10 mb-1'>
-          <button
-              className="bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-900 to-neutral-600 block dark:bg-zinc-800 w-1/5 text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset]"
-              type="submit"
-            > Submit  </button>
-        </div> */}
-    </form>
-  )
-}
 
-export default Appointment
+        <DoctorSelector
+          message="Doctor:"
+          doctorList={doctorList}
+          selected={selectedDr}
+          setSelected={setSelectedDr}
+          appointments={appointments}
+          setAppointments={setAppointments}
+          className=""
+        />
+      </div>
+
+      <div className="w-full overflow-x-auto">
+        <DoctorAppointmentTable
+          selectedDrId={selectedDr.id}
+          appointments={appointments}
+          currentPatientId={patientID || undefined}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default Appointment;

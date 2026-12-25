@@ -1,177 +1,178 @@
-import React, { useState, Fragment } from 'react'
-import { supabase } from '../../lib/supabaseClient'
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+"use client";
+import React, { useState, Fragment } from 'react';
+import AvatarFallback from '@/components/AvatarFallback';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Transition } from '@headlessui/react';
-import { cn } from "@/utils/cn";
+import { cn } from '@/utils/cn';
+import { BASE_URL, getAuthHeaders } from '@/services/api';
+import { uploadAvatar } from '@/utils/uploadAvatar';
 import { CircularProgress } from '@mui/material';
 
-const BottomGradient = () => {
-    return (
-        <>
-            <span className="group-hover/btn:opacity-100 block transition duration-500 opacity-0 absolute h-px w-full -bottom-px inset-x-0 bg-gradient-to-r from-transparent via-orange-500 to-transparent" />
-            <span className="group-hover/btn:opacity-100 blur-sm block transition duration-500 opacity-0 absolute h-px w-1/2 mx-auto -bottom-px inset-x-10 bg-gradient-to-r from-transparent via-orange-500 to-transparent" />
-        </>
-    );
-};
 const LabelInputContainer = ({
-    children,
-    className,
+  children,
+  className,
 }: {
-    children: React.ReactNode;
-    className?: string;
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <div className={cn('flex flex-col space-y-1.5 w-full', className)}>
+    {children}
+  </div>
+);
+
+const AddDoctor = ({
+  openModal,
+  setOpenModal,
+}: {
+  openModal: boolean;
+  setOpenModal: React.Dispatch<React.SetStateAction<boolean>>;
 }) => {
-    return (
-        <div className={cn("flex flex-col space-y-2 w-full", className)}>
-            {children}
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+    firstName: '',
+    lastName: '',
+    price: 0,
+    profilePic: '',
+  });
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const userId = localStorage.getItem('userId');
+      const response = await fetch(`${BASE_URL}/add/doctor/${userId}`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          ...formData,
+          price: Number(formData.price),
+          profilePic: formData.profilePic || null,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        setOpenModal(false);
+        location.reload();
+      } else {
+        setError(data?.detail || 'Failed to add doctor. Please check the fields.');
+      }
+    } catch {
+      setError('Unable to reach server. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploading(true);
+      const url = await uploadAvatar(file);
+      setFormData((prev) => ({ ...prev, profilePic: url }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error uploading avatar.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Transition appear show={openModal} as={Fragment}>
+      <Transition.Child
+        as={Fragment}
+        enter="ease-out duration-200"
+        enterFrom="opacity-0"
+        enterTo="opacity-100"
+        leave="ease-in duration-150"
+        leaveFrom="opacity-100"
+        leaveTo="opacity-0"
+      >
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex justify-center items-center p-4">
+          <div className="max-w-md w-full rounded-2xl p-6 shadow-xl bg-white border border-slate-100 flex flex-col max-h-[90vh] overflow-y-auto">
+            <div className="w-full flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-slate-900">Add a Doctor</h2>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setOpenModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors flex items-center justify-center"
+              >
+                ×
+              </button>
+            </div>
+            {error && (
+              <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+            <form className="space-y-4" onSubmit={handleSubmit}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <LabelInputContainer>
+                  <Label htmlFor="add-doc-firstname">First name</Label>
+                  <Input id="add-doc-firstname" name="firstName" value={formData.firstName} onChange={handleChange} required type="text" />
+                </LabelInputContainer>
+                <LabelInputContainer>
+                  <Label htmlFor="add-doc-lastname">Last name</Label>
+                  <Input id="add-doc-lastname" name="lastName" value={formData.lastName} onChange={handleChange} required type="text" />
+                </LabelInputContainer>
+              </div>
+              <LabelInputContainer>
+                <Label htmlFor="add-doc-email">Email Address</Label>
+                <Input id="add-doc-email" name="email" value={formData.email} onChange={handleChange} required type="email" />
+              </LabelInputContainer>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <LabelInputContainer>
+                  <Label htmlFor="add-doc-password">Password</Label>
+                  <Input id="add-doc-password" name="password" value={formData.password} onChange={handleChange} required type="password" />
+                </LabelInputContainer>
+                <LabelInputContainer>
+                  <Label htmlFor="add-doc-price">Price</Label>
+                  <Input id="add-doc-price" name="price" value={formData.price} onChange={handleChange} required min={0} type="number" />
+                </LabelInputContainer>
+              </div>
+              <LabelInputContainer>
+                <Label htmlFor="add-doc-profilePic">Profile Picture</Label>
+                <Input id="add-doc-profilePic" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleImageUpload} disabled={uploading} />
+                {uploading && <p className="text-xs text-teal-600">Uploading...</p>}
+                {!uploading && (formData.profilePic || formData.firstName) && (
+                  <AvatarFallback
+                    src={formData.profilePic}
+                    alt="Doctor preview"
+                    name={`Dr. ${formData.firstName} ${formData.lastName}`.trim()}
+                    width={64}
+                    height={64}
+                    className="w-16 h-16 rounded-full mt-2 object-cover object-top text-lg"
+                  />
+                )}
+              </LabelInputContainer>
+              <button
+                className="bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 flex items-center justify-center w-full text-white rounded-lg h-10 font-medium shadow-md transition-all disabled:opacity-60"
+                type="submit"
+                disabled={loading || uploading}
+              >
+                {loading ? <CircularProgress color="inherit" size="1.2rem" /> : 'Add Doctor'}
+              </button>
+            </form>
+          </div>
         </div>
-    );
+      </Transition.Child>
+    </Transition>
+  );
 };
-const AddDoctor = ({ openModal, setOpenModal }: { openModal: boolean, setOpenModal: React.Dispatch<React.SetStateAction<boolean>> }) => {
-    const [loading, setLoading] = useState(false)
-    const [uploading, setUploading] = useState(false)
-    const [formData, setFormData] = useState({
-        email: "",
-        password: "",
-        firstName: "",
-        lastName: "",
-        price: 0,
-        profilePic: ""
-    })
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        setLoading(true)
-        const requestOptions = {
-            method: "POST",
-            headers: {
-                "Content-type": "application/json",
-                Authorization: `Bearer ${localStorage.getItem("accessToken")}`
-            },
-            body: JSON.stringify(formData),
-        };
-        try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_NAME}/add/doctor/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`, requestOptions);
-            if (response.status === 201 || response.status === 200) {
-                setLoading(false)
-                setOpenModal(!openModal)
-                location.reload()
-            }
-            else {
-                setLoading(false)
-            }
-        }
-        catch (error) {
-            console.error('Error Updating Info:', error)
-        }
-    }
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value,
-        });
-    };
 
-    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        try {
-            setUploading(true)
-            if (!e.target.files || e.target.files.length === 0) {
-                throw new Error('You must select an image to upload.')
-            }
-
-            const file = e.target.files[0]
-            const fileExt = file.name.split('.').pop()
-            const fileName = `${Math.random()}.${fileExt}`
-            const filePath = `${fileName}`
-
-            let { error: uploadError } = await supabase.storage
-                .from('avatars')
-                .upload(filePath, file)
-
-            if (uploadError) {
-                throw uploadError
-            }
-
-            const { data } = supabase.storage.from('avatars').getPublicUrl(filePath)
-            
-            setFormData({
-                ...formData,
-                profilePic: data.publicUrl
-            })
-        } catch (error) {
-            alert('Error uploading avatar! Make sure you added Supabase URL and Anon Key to .env.local')
-            console.error(error)
-        } finally {
-            setUploading(false)
-        }
-    }
-    return (
-        <Transition appear show={openModal} as={Fragment}>
-            <Transition.Child
-                as={Fragment}
-                enter="ease-out duration-300"
-                enterFrom="opacity-0"
-                enterTo="opacity-100"
-                leave="ease-in duration-300"
-                leaveFrom="opacity-100"
-                leaveTo="opacity-0"
-            >
-                <div className="fixed top-0 left-0 w-full h-full bg-gray-400 bg-opacity-70 z-40 flex justify-center items-center">
-                    <div className='max-w-md w-full mx-auto my-auto rounded-none md:rounded-2xl p-4 md:p-8 shadow-input bg-white dark:bg-black flex flex-col'>
-                        <div className='w-full flex justify-between'>
-                            <p className="text-neutral-600 text-sm max-w-sm mt-2 dark:text-neutral-300">
-                                Add a user
-                            </p>
-                            <button onClick={() => setOpenModal(!openModal)} className="px-2 rounded-full bg-gradient-to-br from-black to-neutral-600 text-white hover:shadow-xl transition duration-200">
-                                X
-                            </button>
-                        </div>
-                        <form className="my-8 bg-white" onSubmit={handleSubmit}>
-                            <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 mb-4">
-                                <LabelInputContainer>
-                                    <Label htmlFor="firstname">First name</Label>
-                                    <Input id="firstname" name='firstName' value={formData.firstName} onChange={handleChange} required placeholder="" type="text" />
-                                </LabelInputContainer>
-                                <LabelInputContainer>
-                                    <Label htmlFor="lastname">Last name</Label>
-                                    <Input id="lastname" name='lastName' value={formData.lastName} onChange={handleChange} required placeholder="" type="text" />
-                                </LabelInputContainer>
-                            </div>
-                            <LabelInputContainer className="mb-4">
-                                <Label htmlFor="email">Email Address</Label>
-                                <Input id="email" name='email' value={formData.email} onChange={handleChange} required placeholder="" type="email" />
-                            </LabelInputContainer>
-                            <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 mb-4">
-                                <LabelInputContainer className="mb-4">
-                                    <Label htmlFor="password">Password</Label>
-                                    <Input id="password" name="password" value={formData.password} onChange={handleChange} placeholder="" type="password" />
-                                </LabelInputContainer>
-                                <LabelInputContainer className="mb-4">
-                                    <Label htmlFor="price">Price</Label>
-                                    <Input id="price" name="price" value={formData.price} onChange={handleChange} placeholder="" type="number" />
-                                </LabelInputContainer>
-                            </div>
-                            <LabelInputContainer className="mb-4">
-                                <Label htmlFor="profilePic">Profile Picture</Label>
-                                <Input id="profilePic" type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} />
-                                {uploading && <p className="text-sm text-orange-500">Uploading...</p>}
-                                {formData.profilePic && !uploading && <img src={formData.profilePic} alt="Avatar" className="w-16 h-16 rounded-full mt-2 object-cover" />}
-                            </LabelInputContainer>
-                            <button
-                                className="bg-gradient-to-br relative group/btn from-black to-neutral-600 block w-full text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset]"
-                                type="submit"
-                                disabled={loading ? true : false}
-                            >
-                                {loading ? <CircularProgress color="warning" size={"1.3rem"} /> : <p>Add Doctor</p>}
-                                <BottomGradient />
-                            </button>
-
-                        </form>
-                        <div className="bg-gradient-to-r from-transparent via-neutral-300 dark:via-neutral-700 to-transparent my-8 h-[1px] w-full" />
-                    </div>
-                </div>
-            </Transition.Child>
-        </Transition>
-    )
-}
-
-export default React.memo(AddDoctor)
+export default React.memo(AddDoctor);

@@ -154,6 +154,7 @@ async def get_parent_appointments(
     current_user=Depends(deps.get_current_user),
     db: Session = Depends(database.get_db),
 ):
+    deps.verify_user_or_admin(current_user, parentId)
     appointments = db.query(models.Appointment).filter(
         models.Appointment.parentId == parentId
     ).all()
@@ -196,6 +197,7 @@ async def get_doctor_appointments_table(
     current_user=Depends(deps.get_current_user),
     db: Session = Depends(database.get_db),
 ):
+    deps.verify_user_or_admin(current_user, parentId)
     appointments = db.query(models.Appointment).filter(
         models.Appointment.doctorId == doctorId
     ).all()
@@ -224,43 +226,39 @@ async def get_doctor_appointments_table(
 
 @router.get(
     "/get/all/appointments",
-    description="Get all appointments (public).",
+    description="Get all appointments (staff or admin only).",
 )
-async def get_all_appointments_public(db: Session = Depends(database.get_db)):
-    appointments = db.query(models.Appointment).all()
-    return [_build_appointment_data(appt, db) for appt in appointments]
-
-
-@router.get(
-    "/get/all/appointments/{adminId}",
-    description="Get all appointments (admin).",
-)
-async def get_all_appointments_admin(
-    adminId: int,
-    admin: models.User = Depends(deps.require_admin),
+async def get_all_appointments_protected(
+    current_user: models.User = Depends(deps.require_staff_or_admin),
     db: Session = Depends(database.get_db),
 ):
     appointments = db.query(models.Appointment).all()
-    result = []
-    for appt in appointments:
-        user = db.query(models.User).filter(models.User.userId == appt.parentId).first()
-        patient = db.query(models.Patient).filter(models.Patient.id == appt.patientId).first()
-        doctor = db.query(models.Doctor).filter(models.Doctor.id == appt.doctorId).first()
-
-        result.append({
+    return [
+        {
             "id": appt.id,
-            "patientFirstName": patient.firstName if patient else None,
-            "parentFirstName": user.firstName if user else None,
-            "parentLastName": user.lastName if user else None,
-            "doctorFirstName": doctor.firstName if doctor else None,
-            "doctorLastName": doctor.lastName if doctor else None,
-            "doctorId": doctor.id if doctor else None,
-            "appointmentDate": appt.appointmentDate,
-            "From": appt.fromTime,
-            "To": appt.toTime,
-            "Paid": appt.Paid,
-        })
-    return result
+            **_build_appointment_data(appt, db, include_doctor_info=True, include_parent_pic=True),
+        }
+        for appt in appointments
+    ]
+
+
+@router.get(
+    "/get/all/appointments/{userId}",
+    description="Get all appointments (staff or admin).",
+)
+async def get_all_appointments_by_staff_or_admin(
+    userId: int,
+    current_user: models.User = Depends(deps.require_staff_or_admin),
+    db: Session = Depends(database.get_db),
+):
+    appointments = db.query(models.Appointment).all()
+    return [
+        {
+            "id": appt.id,
+            **_build_appointment_data(appt, db, include_doctor_info=True, include_parent_pic=True),
+        }
+        for appt in appointments
+    ]
 
 
 @router.get(
@@ -310,19 +308,6 @@ async def get_appointment_by_id(
         "To": appointment.toTime,
         "Paid": appointment.Paid,
     }
-
-
-@router.get(
-    "/get/all/appointments/{staffId}",
-    description="Get all appointments (staff).",
-)
-async def get_all_appointments_staff(
-    staffId: int,
-    current_user=Depends(deps.get_current_user),
-    db: Session = Depends(database.get_db),
-):
-    appointments = db.query(models.Appointment).all()
-    return [_build_appointment_data(appt, db) for appt in appointments]
 
 
 # ─── Update ──────────────────────────────────────────────────────────────────

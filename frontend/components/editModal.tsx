@@ -3,6 +3,7 @@ import { Transition } from '@headlessui/react';
 import { cn } from "@/utils/cn";
 import { CircularProgress } from '@mui/material';
 import { CiSaveUp2 } from "react-icons/ci";
+import { BASE_URL } from "@/services/api";
 interface Record {
     id: number;
     patientId: number;
@@ -154,7 +155,7 @@ const EditModal = (
             body: JSON.stringify({ [type ? type : ""]: data ? data : "" }),
         };
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_NAME}/update/medicalRecord/${handleType()}/${localStorage.getItem("userId")}/${medicalRecord?.id}?token=${localStorage.getItem("accessToken")}`, requestOptions);
+            const response = await fetch(`${BASE_URL}/update/medicalRecord/${handleType()}/${localStorage.getItem("userId")}/${medicalRecord?.id}`, requestOptions);
             if (response.status === 201 || response.status === 200) {
                 setLoading(false)
                 setOpenModal(!openModal)

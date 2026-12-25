@@ -1,37 +1,50 @@
-export const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+export const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_SERVER_NAME ||
+  'http://localhost:8000';
+
+export function getAuthToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('accessToken') || localStorage.getItem('token');
+}
+
+export function getAuthHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const token = getAuthToken();
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...extra,
+  };
+}
 
 class ApiService {
   private static async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    
+    const token = getAuthToken();
+
     const headers = new Headers(options.headers || {});
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }
-    headers.set('Content-Type', 'application/json');
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
 
-    const config: RequestInit = {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
       ...options,
       headers,
-    };
+    });
 
-    try {
-      const response = await fetch(`${BASE_URL}${endpoint}`, config);
-      if (!response.ok) {
-        throw new Error(`API error: ${response.statusText}`);
-      }
-      return response.json();
-    } catch (error) {
-      console.error('API Request failed:', error);
-      throw error;
+    if (!response.ok) {
+      throw new Error(`API error (${response.status}): ${response.statusText}`);
     }
+    return response.json();
   }
 
   static get<T>(endpoint: string, options?: RequestInit) {
     return this.request<T>(endpoint, { ...options, method: 'GET' });
   }
 
-  static post<T>(endpoint: string, data: any, options?: RequestInit) {
+  static post<T>(endpoint: string, data: unknown, options?: RequestInit) {
     return this.request<T>(endpoint, {
       ...options,
       method: 'POST',
@@ -39,7 +52,7 @@ class ApiService {
     });
   }
 
-  static put<T>(endpoint: string, data: any, options?: RequestInit) {
+  static put<T>(endpoint: string, data: unknown, options?: RequestInit) {
     return this.request<T>(endpoint, {
       ...options,
       method: 'PUT',
