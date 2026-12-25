@@ -1,17 +1,18 @@
-import React from 'react'
-import { useRouter } from 'next/navigation';
+"use client";
+import React from 'react';
+import { useAuth } from '@/context/AuthContext';
 
 const LogoutButton = () => {
-    const router = useRouter();
-    const handleLogOut = () => {
-        localStorage.clear()
-        router.push('/')
-    };
-    return (
-        <button onClick={() => handleLogOut()} className='flex px-4 py-2 opacity-80 text-black rounded-md h-full hover:bg-red-300 hover:text-black hover:transition duration-150 ease-linear'>
-            Logout
-        </button>
-    )
-}
+  const { logout } = useAuth();
+  return (
+    <button
+      type="button"
+      onClick={logout}
+      className="flex items-center px-4 py-2 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
+    >
+      Logout
+    </button>
+  );
+};
 
-export default LogoutButton
+export default LogoutButton;

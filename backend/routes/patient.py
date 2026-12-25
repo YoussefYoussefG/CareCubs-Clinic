@@ -221,7 +221,7 @@ async def get_all_patients_obj(
     result = []
     for patient in patients:
         parent = db.query(models.User).filter(models.User.userId == patient.parentId).first()
-        pic = parent.profilePicture if parent and parent.profilePicture else "https://i.imgur.com/9g7aq8u.png"
+        pic = parent.profilePicture if parent and parent.profilePicture else None
         result.append({
             "parentPic": pic,
             "patientFirstName": patient.firstName,

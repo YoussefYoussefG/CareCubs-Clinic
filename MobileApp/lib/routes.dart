@@ -1,6 +1,9 @@
 
 class routes {
-  static const String baseUrl = 'https://pediatric-pulse.onrender.com';
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:8000',
+  );
   static const String login = '$baseUrl/login';
   static const String register = '$baseUrl/signup';
   static String getUser(int userId) => '$baseUrl/get/user/$userId';

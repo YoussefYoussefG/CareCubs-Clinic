@@ -5,6 +5,7 @@ import { Transition } from '@headlessui/react';
 import { cn } from "@/utils/cn";
 import { CircularProgress } from '@mui/material';
 import { useRouter } from 'next/navigation';
+import { BASE_URL } from "@/services/api";
 interface Appointment {
     id: 0
     doctorId: 0,
@@ -56,7 +57,7 @@ const EditAppointment = ({ openModal, setOpenModal, appointment, setAppointment 
             body: JSON.stringify(formData),
         };
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_NAME}/update/appointments/${localStorage.getItem("userId")}/${appointment?.id}?token=${localStorage.getItem("accessToken")}`, requestOptions);
+            const response = await fetch(`${BASE_URL}/update/appointments/${localStorage.getItem("userId")}/${appointment?.id}`, requestOptions);
             if (response.status === 201 || response.status === 200) {
                 setLoading(false)
                 setOpenModal(!openModal)

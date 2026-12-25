@@ -3,6 +3,7 @@ import Image from "next/image";
 import React from 'react'
 import { Tabs } from "@/components/ui/tabs";
 import { useEffect, useState } from "react";
+import { BASE_URL } from "@/services/api";
 interface Patient {
     id: number;
     age: number;
@@ -55,7 +56,7 @@ const medicalRecord = ({ currentPatient }: { currentPatient: Patient | undefined
     };
     async function fetchMedicalRecord() {
         const response = await fetch(
-            `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/medicalRecord/${localStorage.getItem("userId")}/${currentPatient?.id}?token=${localStorage.getItem("accessToken")}`,
+            `${BASE_URL}/get/medicalRecord/${localStorage.getItem("userId")}/${currentPatient?.id}`,
             { headers }
         );
         const data = await response.json();

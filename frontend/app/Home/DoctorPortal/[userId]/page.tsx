@@ -1,15 +1,16 @@
-"use client"
+"use client";
 import DoctorReviews from '@/components/DoctorReviews';
 import PatientSelector from '@/components/PatientSelector';
 import MedicalRecordEdit from '@/components/medicalRecordEdit';
 import NavbarLanding from '@/components/navbarLanding';
 import { BentoGrid, BentoGridItem } from '@/components/ui/bento-grid';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import SideAppointmentsDrPortal from '@/components/sideAppointmentsDrPortal';
 import DoctorAppointmentTableDrPortal from '@/components/appointmentTableDrPortal';
 import LogoutButton from '@/components/LogoutButton';
 import EditDoctorBio from '@/components/EditDoctorBio';
+import { BASE_URL, getAuthHeaders } from '@/services/api';
 
 interface Patient {
   id: number;
@@ -21,151 +22,165 @@ interface Patient {
   parentPhoneNumber: string;
   gender: string;
   parentId: number;
-};
-interface PatientObj {
-  parentPic: string,
-  patientFirstName: string,
-  patientLastName: string,
-  parentFirstName: string,
-  parentLastName: string,
-  patientId: number
-};
-const doctorPortal = () => {
-  const router = useRouter();
-  const [hasAccess, setHasAccess] = useState(false)
-  const [currentPatient, setCurrentPatient] = useState({} as Patient | undefined) // medical record
-  const [selectedPat, setSelectedPat] = useState({ parentPic: "/default.jpg", patientFirstName: "", patientLastName: "", parentFirstName: '', parentLastName: '', patientId: 0, } as PatientObj)
-  const [patientList, setPatientList] = useState([] as PatientObj[])
-  const handlePageLoad = () => {
-    if (localStorage.getItem("role") !== "doctor") {
-      router.push('/Forbidden')
-    }
-    else {
-      setHasAccess(true)
-    }
-  };
-  const headers = {
-    "Content-Type": "application/json",
-    ...(typeof window !== "undefined" && { Authorization: `Bearer ${localStorage.getItem("accessToken")}` })
-  };
-  async function fetchPatientList() {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/patientList/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
-      { headers }
-    );
-    if (!response.ok) {
-      console.log("Error: Request sent no data")
-    }
-    const data = await response.json();
-    setPatientList(data);
-  };
-  useEffect(() => {
-    fetchPatientList();
-  }, []);
-
-  const Skeleton1 = React.memo(() => (
-    <>
-      <div className='flex items-center justify-between font-bold border border-transparent'>
-        <span>Patient Medical Record</span>
-        <span><PatientSelector className='' message='Please select a Patient' selected={selectedPat} setSelected={setSelectedPat} setCurrentPatient={setCurrentPatient} patientList={patientList} /></span>
-      </div>
-      <div className="flex flex-1 w-full h-full min-h-[6rem] rounded-xl bg-dot-black/[0.2] font-bold border border-transparent ">
-        <MedicalRecordEdit currentPatient={currentPatient} />
-      </div>
-    </>
-  ));
-  const Skeleton2 = React.memo(() => (
-    <>
-      <div className='flex justify-between items-center font-bold border border-transparent'>
-        About your profile
-        <span>
-          <LogoutButton />
-        </span>
-      </div>
-      <div className="flex flex-1 w-full h-full min-h-[6rem] rounded-xl bg-dot-black/[0.2] font-bold border border-transparent ">
-        <DoctorReviews />
-      </div>
-    </>
-  ));
-  const Skeleton3 = React.memo(() => (
-    <>
-      <div className="flex flex-1 w-full h-fit rounded-xl font-bold ">Your Appointments</div>
-      <div className='w-full h-full flex flex-col overflow-y-scroll'>
-        <SideAppointmentsDrPortal />
-      </div>
-    </>
-  ));
-  const Skeleton4 = React.memo(() => (
-    <>
-      <div className='flex items-start font-bold border border-transparent'>
-        Your Appointment Table
-      </div>
-      <div className="flex w-full h-full min-h-[6rem] rounded-xl bg-dot-black/[0.2] font-bold border border-transparent ">
-        <DoctorAppointmentTableDrPortal />   </div>
-    </>
-  ));
-  const Skeleton5 = React.memo(() => (
-    <>
-      <div className='flex items-start font-bold border border-transparent mb-2'>
-        Public Profile Details
-      </div>
-      <div className="flex flex-1 w-full h-full min-h-[6rem] rounded-xl font-bold border border-transparent ">
-        <EditDoctorBio />
-      </div>
-    </>
-  ));
-  const items = [
-    {
-      description: 'You can edit the patients medical record.',
-      header: <Skeleton1 />,
-      className: "md:col-span-2 border border-neutral-200 h-full",
-    },
-    {
-      description: 'These are the reviews given to you by your patients',
-      header: <Skeleton2 />,
-      className: "md:col-span-1 border border-neutral-200 h-full",
-    },
-    {
-      description: "These are your appointments, please try to be at the clinic beforehand",
-      header: <Skeleton3 />,
-      className: "md:col-span-1 border border-neutral-200 h-full",
-    },
-    {
-      description:
-        "Red slots are appointments already booked while green are available slots",
-      header: <Skeleton4 />,
-      className: "md:col-span-2 border border-neutral-200 h-full",
-    },
-    {
-      description: "Manage how you appear to patients on the public landing page.",
-      header: <Skeleton5 />,
-      className: "md:col-span-2 border border-neutral-200 h-full",
-    },
-  ];
-  useEffect(() => {
-    handlePageLoad()
-  }, [hasAccess]);
-  return (
-    <>
-      {hasAccess ?
-        <div>
-          <NavbarLanding />
-          <section>
-            <BentoGrid className="w-[95%] mx-auto h-lvh md:auto-rows-[20rem]">
-              {items.map((item, i) => (
-                <BentoGridItem
-                  key={i}
-                  description={item.description}
-                  header={item.header}
-                  className={item.className}
-                />
-              ))}
-            </BentoGrid>
-          </section>
-        </div> :
-        <div>Access Denied</div>}
-    </>
-  )
 }
 
-export default React.memo(doctorPortal)
+interface PatientObj {
+  parentPic: string | null;
+  patientFirstName: string;
+  patientLastName: string;
+  parentFirstName: string;
+  parentLastName: string;
+  patientId: number;
+}
+
+const EMPTY_PATIENT: PatientObj = {
+  parentPic: null,
+  patientFirstName: '',
+  patientLastName: '',
+  parentFirstName: '',
+  parentLastName: '',
+  patientId: 0,
+};
+
+const DoctorPortal = () => {
+  const router = useRouter();
+  const [hasAccess, setHasAccess] = useState(false);
+  const [currentPatient, setCurrentPatient] = useState<Patient | undefined>();
+  const [selectedPat, setSelectedPat] = useState<PatientObj>(EMPTY_PATIENT);
+  const [patientList, setPatientList] = useState<PatientObj[]>([]);
+
+  useEffect(() => {
+    const role = localStorage.getItem('role');
+    if (role !== 'doctor') {
+      router.replace('/Forbidden');
+      return;
+    }
+    setHasAccess(true);
+
+    async function fetchPatientList() {
+      try {
+        const userId = localStorage.getItem('userId');
+        const response = await fetch(`${BASE_URL}/patientList/${userId}`, {
+          headers: getAuthHeaders(),
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (Array.isArray(data)) setPatientList(data);
+      } catch (err) {
+        console.error('Failed to fetch patient list:', err);
+      }
+    }
+
+    fetchPatientList();
+  }, [router]);
+
+  const items = [
+    {
+      description: 'You can edit the patient medical record.',
+      header: (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-800 mb-2">
+            <span>Patient Medical Record</span>
+            <PatientSelector
+              className=""
+              message="Patient:"
+              selected={selectedPat}
+              setSelected={setSelectedPat}
+              setCurrentPatient={setCurrentPatient}
+              patientList={patientList}
+            />
+          </div>
+          <div className="flex flex-1 w-full h-full min-h-[6rem] rounded-xl font-normal">
+            <MedicalRecordEdit currentPatient={currentPatient} />
+          </div>
+        </>
+      ),
+      className: 'md:col-span-2 border border-slate-200 h-full',
+    },
+    {
+      description: '',
+      header: (
+        <>
+          <div className="flex justify-between items-center font-bold text-slate-800 mb-2">
+            <span>About your profile</span>
+            <LogoutButton />
+          </div>
+          <div className="flex flex-1 w-full h-full min-h-[6rem] rounded-xl font-normal">
+            <DoctorReviews />
+          </div>
+        </>
+      ),
+      className: 'md:col-span-1 border border-slate-200 h-full',
+    },
+    {
+      description: '',
+      header: (
+        <>
+          <div className="flex w-full h-fit rounded-xl font-bold text-slate-800 mb-2">
+            Your Appointments
+          </div>
+          <div className="w-full h-full flex flex-col overflow-y-auto">
+            <SideAppointmentsDrPortal />
+          </div>
+        </>
+      ),
+      className: 'md:col-span-1 border border-slate-200 h-full',
+    },
+    {
+      description: '',
+      header: (
+        <>
+          <div className="flex items-start font-bold text-slate-800 mb-2">
+            Your Appointment Table
+          </div>
+          <div className="flex w-full h-full min-h-[6rem] rounded-xl font-normal">
+            <DoctorAppointmentTableDrPortal />
+          </div>
+        </>
+      ),
+      className: 'md:col-span-2 border border-slate-200 h-full',
+    },
+    {
+      description: 'Update the brief shown on the homepage.',
+      header: (
+        <>
+          <div className="flex items-start font-bold text-slate-800 mb-2">
+            Public Profile Details
+          </div>
+          <div className="flex flex-1 w-full h-full min-h-[6rem] rounded-xl font-normal">
+            <EditDoctorBio />
+          </div>
+        </>
+      ),
+      className: 'md:col-span-3 border border-slate-200 h-full',
+    },
+  ];
+
+  if (!hasAccess) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500 text-sm">
+        Checking access...
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <NavbarLanding />
+      <main className="w-full py-6">
+        <BentoGrid className="w-[95%] max-w-7xl mx-auto md:auto-rows-[minmax(20rem,auto)]">
+          {items.map((item, i) => (
+            <BentoGridItem
+              key={i}
+              description={item.description}
+              header={item.header}
+              className={item.className}
+            />
+          ))}
+        </BentoGrid>
+      </main>
+    </div>
+  );
+};
+
+export default DoctorPortal;

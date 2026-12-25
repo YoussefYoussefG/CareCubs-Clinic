@@ -1,42 +1,45 @@
-"use client"
+"use client";
 import NavbarLanding from '@/components/navbarLanding';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import StaffSideBar from '@/components/staffSideBar';
 import Appointment from '@/components/StaffPortalUI/Appointment';
 import Schedule from '@/components/StaffPortalUI/Schedule';
-import "@/styles/staff.module.css"
-const staffPortal = () => {
+
+const StaffPortal = () => {
   const router = useRouter();
-  const [hasAccess, setHasAccess] = useState(true)
-  const [section, setSection] = useState(1)
-  const handlePageLoad = () => {
-    if (localStorage.getItem("role") !== "staff") {
-      router.push('/Forbidden')
-    }
-    else {
-      setHasAccess(true)
-    }
-  }
+  const [hasAccess, setHasAccess] = useState(false);
+  const [section, setSection] = useState(1);
+
   useEffect(() => {
-    handlePageLoad()
-  }, [hasAccess]);
-  
+    const role = localStorage.getItem('role');
+    if (role !== 'staff' && role !== 'admin') {
+      router.replace('/Forbidden');
+      return;
+    }
+    setHasAccess(true);
+  }, [router]);
+
+  if (!hasAccess) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500 text-sm">
+        Checking access...
+      </div>
+    );
+  }
+
   return (
-    <>
-      {hasAccess ?
-        <div className="grad_bg h-full md:h-screen">
-          <NavbarLanding />
-          <div className='flex grid-cols-5 gap-2 '>
-            <StaffSideBar setSection={setSection} />
-            {section==1&&<Appointment />}
-            {section==2&&<Schedule />}
-          </div>
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      <NavbarLanding />
+      <div className="flex flex-1 min-h-0">
+        <StaffSideBar setSection={setSection} />
+        <main className="flex-1 min-w-0 p-4 md:p-6">
+          {section === 1 && <Appointment />}
+          {section === 2 && <Schedule />}
+        </main>
+      </div>
+    </div>
+  );
+};
 
-        </div> :
-        <div>Access Denied</div>}
-    </>
-  )
-}
-
-export default staffPortal
+export default StaffPortal;

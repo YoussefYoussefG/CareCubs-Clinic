@@ -1,4 +1,5 @@
-import React from 'react';
+"use client";
+import React, { useId } from 'react';
 
 type LogoSize = 'sm' | 'md' | 'lg' | 'xl';
 type LogoVariant = 'color' | 'white' | 'dark';
@@ -12,9 +13,9 @@ interface LogoMarkProps {
 
 const sizeConfig = {
   sm: { icon: 32, text: 'text-sm', spacing: 'gap-2' },
-  md: { icon: 48, text: 'text-lg', spacing: 'gap-3' },
-  lg: { icon: 64, text: 'text-2xl', spacing: 'gap-4' },
-  xl: { icon: 128, text: 'text-4xl', spacing: 'gap-6' },
+  md: { icon: 44, text: 'text-lg', spacing: 'gap-2.5' },
+  lg: { icon: 58, text: 'text-2xl', spacing: 'gap-3.5' },
+  xl: { icon: 96, text: 'text-4xl', spacing: 'gap-5' },
 };
 
 const LogoMark: React.FC<LogoMarkProps> = ({
@@ -23,107 +24,97 @@ const LogoMark: React.FC<LogoMarkProps> = ({
   showText = true,
   className = '',
 }) => {
+  const uid = useId().replace(/:/g, '');
+  const gradId = `carecubs-grad-${uid}`;
   const { icon, text, spacing } = sizeConfig[size];
 
-  const getTextColor = () => {
-    switch (variant) {
-      case 'white':
-        return 'text-white';
-      case 'dark':
-        return 'text-slate-800';
-      case 'color':
-      default:
-        return 'text-slate-800 dark:text-slate-200';
-    }
-  };
+  const textColor =
+    variant === 'white'
+      ? 'text-white'
+      : variant === 'dark'
+      ? 'text-slate-900'
+      : 'text-slate-900';
 
-  const getSubTextColor = () => {
-    switch (variant) {
-      case 'white':
-        return 'text-teal-200';
-      case 'dark':
-        return 'text-teal-700';
-      case 'color':
-      default:
-        return 'text-teal-600 dark:text-teal-400';
-    }
-  };
+  const subTextColor =
+    variant === 'white'
+      ? 'text-teal-300'
+      : variant === 'dark'
+      ? 'text-slate-600'
+      : 'text-teal-600';
 
-  const getIconFills = () => {
-    switch (variant) {
-      case 'white':
-        return {
-          base: 'rgba(255, 255, 255, 0.9)',
-          mid: 'rgba(255, 255, 255, 0.7)',
-          light: 'rgba(255, 255, 255, 0.5)',
-        };
-      case 'dark':
-        return {
-          base: '#0F172A',
-          mid: '#1E293B',
-          light: '#334155',
-        };
-      case 'color':
-      default:
-        return {
-          base: 'url(#logo-grad-1)',
-          mid: 'url(#logo-grad-2)',
-          light: 'url(#logo-grad-3)',
-        };
-    }
-  };
+  const bodyFill =
+    variant === 'white'
+      ? '#FFFFFF'
+      : variant === 'dark'
+      ? '#0F172A'
+      : `url(#${gradId})`;
 
-  const fills = getIconFills();
+  const innerEarFill =
+    variant === 'white'
+      ? '#99F6E4'
+      : variant === 'dark'
+      ? '#334155'
+      : '#5EEAD4';
+
+  const heartFill =
+    variant === 'white'
+      ? '#0F172A'
+      : '#FFFFFF';
+
+  const crossFill =
+    variant === 'white'
+      ? '#2DD4BF'
+      : '#0D9488';
 
   return (
-    <div className={`flex flex-col items-center justify-center font-sans ${className}`}>
-      <div className={`flex items-center justify-center ${showText ? '' : ''} animate-breathe`}>
-        <svg
-          width={icon}
-          height={icon}
-          viewBox="0 0 100 100"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          {variant === 'color' && (
-            <defs>
-              <linearGradient id="logo-grad-1" x1="0" y1="0" x2="100" y2="100">
-                <stop offset="0%" stopColor="#0D9488" />
-                <stop offset="100%" stopColor="#10B981" />
-              </linearGradient>
-              <linearGradient id="logo-grad-2" x1="100" y1="0" x2="0" y2="100">
-                <stop offset="0%" stopColor="#10B981" />
-                <stop offset="100%" stopColor="#5EEAD4" />
-              </linearGradient>
-              <linearGradient id="logo-grad-3" x1="0" y1="50" x2="100" y2="50">
-                <stop offset="0%" stopColor="#A7F3D0" />
-                <stop offset="100%" stopColor="#10B981" />
-              </linearGradient>
-            </defs>
-          )}
-          
-          {/* Left Ear */}
-          <circle cx="25" cy="25" r="18" fill={fills.light} className="mix-blend-multiply opacity-80" />
-          <circle cx="25" cy="25" r="12" fill={fills.mid} />
-          
-          {/* Right Ear */}
-          <circle cx="75" cy="25" r="18" fill={fills.light} className="mix-blend-multiply opacity-80" />
-          <circle cx="75" cy="25" r="12" fill={fills.mid} />
-          
-          {/* Main Face */}
-          <circle cx="50" cy="55" r="40" fill={fills.base} className="mix-blend-multiply opacity-90" />
-          
-          {/* Inner Snout/Accent */}
-          <circle cx="50" cy="65" r="25" fill={fills.mid} className="mix-blend-screen opacity-50" />
-        </svg>
-      </div>
-      
+    <div className={`inline-flex flex-row items-center justify-center ${spacing} font-sans ${className}`}>
+      <svg
+        width={icon}
+        height={icon}
+        viewBox="0 0 100 100"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        className="flex-shrink-0 transition-transform duration-300 hover:scale-105"
+      >
+        {variant === 'color' && (
+          <defs>
+            <linearGradient id={gradId} x1="14" y1="14" x2="86" y2="88" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0D9488" />
+              <stop offset="100%" stopColor="#10B981" />
+            </linearGradient>
+          </defs>
+        )}
+
+        {/* Bear cub ears */}
+        <circle cx="25" cy="28" r="15" fill={bodyFill} />
+        <circle cx="75" cy="28" r="15" fill={bodyFill} />
+        <circle cx="25" cy="28" r="7.5" fill={innerEarFill} opacity={variant === 'color' ? '0.6' : '0.9'} />
+        <circle cx="75" cy="28" r="7.5" fill={innerEarFill} opacity={variant === 'color' ? '0.6' : '0.9'} />
+
+        {/* Friendly geometric cub head */}
+        <path
+          d="M50 25C72 25 86 37.5 86 56.5C86 75.5 72 88 50 88C28 88 14 75.5 14 56.5C14 37.5 28 25 50 25Z"
+          fill={bodyFill}
+        />
+
+        {/* Negative-space heart emblem */}
+        <path
+          d="M50 75.5C50 75.5 29 62.6 29 49.4C29 42.6 34.2 37.8 40.5 37.8C44.6 37.8 48 40 50 43.1C52 40 55.4 37.8 59.5 37.8C65.8 37.8 71 42.6 71 49.4C71 62.6 50 75.5 50 75.5Z"
+          fill={heartFill}
+        />
+
+        {/* Rounded medical cross inside heart */}
+        <rect x="46.8" y="46.8" width="6.4" height="14" rx="2" fill={crossFill} />
+        <rect x="43" y="50.6" width="14" height="6.4" rx="2" fill={crossFill} />
+      </svg>
+
       {showText && (
-        <div className={`flex flex-col items-center mt-2 ${getTextColor()}`}>
+        <div className={`flex flex-col items-start ${textColor}`}>
           <span className={`${text} font-bold tracking-tight leading-none`}>
             CareCubs
           </span>
-          <span className={`text-[0.65em] font-medium tracking-widest uppercase mt-1 ${getSubTextColor()}`}>
+          <span className={`text-[0.65em] font-semibold tracking-[0.2em] uppercase mt-1 ${subTextColor}`}>
             Clinic
           </span>
         </div>

@@ -21,8 +21,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const router = useRouter();
 
   useEffect(() => {
-    // Check local storage for existing session on mount
-    const storedToken = localStorage.getItem('token');
+    const storedToken = localStorage.getItem('accessToken') || localStorage.getItem('token');
     const storedRole = localStorage.getItem('role');
     const storedUserId = localStorage.getItem('userId');
 
@@ -34,20 +33,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = (newToken: string, newRole: string, newUserId: string) => {
-    localStorage.setItem('token', newToken);
+    localStorage.setItem('accessToken', newToken);
+    localStorage.removeItem('token');
     localStorage.setItem('role', newRole);
     localStorage.setItem('userId', newUserId);
-    
+
     setToken(newToken);
     setRole(newRole);
     setUserId(newUserId);
   };
 
   const logout = () => {
+    localStorage.removeItem('accessToken');
     localStorage.removeItem('token');
     localStorage.removeItem('role');
     localStorage.removeItem('userId');
-    
+
     setToken(null);
     setRole(null);
     setUserId(null);

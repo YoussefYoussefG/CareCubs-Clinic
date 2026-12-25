@@ -125,7 +125,7 @@ class _PatientPortalState extends State<PatientPortal> {
               width: 30,
               height: 30,
               child: Image(
-                image: AssetImage('assets/icon/editProfile.png'),
+                image: AssetImage('assets/icon/edit_profile.png'),
               ),
             ),
             ),

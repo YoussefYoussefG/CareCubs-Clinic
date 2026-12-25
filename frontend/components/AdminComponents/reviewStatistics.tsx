@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { PieChart } from '@mui/x-charts/PieChart';
+import { BASE_URL } from "@/services/api";
 
 const reviewStatistics = () => {
     const [countUsers, setCountUsers] = useState<any>()
@@ -13,7 +14,7 @@ const reviewStatistics = () => {
     };
     async function fetchNumUsers() {
         const response = await fetch(
-            `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/Number/of/users/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+            `${BASE_URL}/get/Number/of/users/${localStorage.getItem("userId")}`,
             { headers }
         );
         if (!response.ok) {
@@ -25,7 +26,7 @@ const reviewStatistics = () => {
     };
     async function fetchTotalPrice() {
         const response = await fetch(
-            `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/doctors/total/price/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+            `${BASE_URL}/get/doctors/total/price/${localStorage.getItem("userId")}`,
             { headers }
         );
         if (!response.ok) {
@@ -37,7 +38,7 @@ const reviewStatistics = () => {
 
     async function fetchNumDoctors() {
         const response = await fetch(
-            `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/Number/of/doctors/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+            `${BASE_URL}/get/Number/of/doctors/${localStorage.getItem("userId")}`,
             { headers }
         );
         if (!response.ok) {
@@ -49,7 +50,7 @@ const reviewStatistics = () => {
     };
     async function fetchNumPatients() {
         const response = await fetch(
-            `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/Number/of/patients/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+            `${BASE_URL}/get/Number/of/patients/${localStorage.getItem("userId")}`,
             { headers }
         );
         if (!response.ok) {

@@ -25,6 +25,7 @@ import { BentoGrid, BentoGridItem } from '@/components/ui/bento-grid';
 import DoctorSelectorAdmin from '@/components/AdminComponents/DoctorSelectorAdmin';
 import DoctorReviewsAdmin from '@/components/AdminComponents/DoctorReviewsAdmin';
 import ReviewStatistics from '@/components/AdminComponents/reviewStatistics';
+import { BASE_URL } from "@/services/api";
 
 
 interface User {
@@ -40,7 +41,7 @@ interface User {
   role: string
 }
 interface PatientObj {
-  parentPic: string,
+  parentPic: string | null,
   patientFirstName: string,
   patientLastName: string,
   parentFirstName: string,
@@ -71,7 +72,7 @@ interface Doctor {
 interface DoctorStat {
   title: string;
   link: string;
-  thumbnail: string;
+  thumbnail: string | null;
   numberOfReviews: number;
   avarageRating: number;
   id: number;
@@ -82,7 +83,14 @@ const adminPanel = () => {
   const [hasAccess, setHasAccess] = useState(false)
   const [disable, setDisable] = useState(false)
   const [section, setSection] = useState(0)
-  const sectionsIcons = [<FaUser className="w-16 h-16 p-4" />, <FaUserDoctor className="w-16 h-16 p-4" />, <PiBabyBold className="w-16 h-16 p-4" />, <FaNotesMedical className="w-16 h-16 p-4" />, <FaTable className="w-16 h-16 p-4" />, <FaChartPie className="w-16 h-16 p-4" />]
+  const sectionsIcons = [
+    <FaUser key="users" className="w-16 h-16 p-4" />,
+    <FaUserDoctor key="doctors" className="w-16 h-16 p-4" />,
+    <PiBabyBold key="patients" className="w-16 h-16 p-4" />,
+    <FaNotesMedical key="records" className="w-16 h-16 p-4" />,
+    <FaTable key="appointments" className="w-16 h-16 p-4" />,
+    <FaChartPie key="stats" className="w-16 h-16 p-4" />,
+  ]
 
   // User States
   const [userList, setUserList] = useState([{ userId: 0, firstName: "", lastName: "", email: "", userName: "", createdAt: "", phone: "", age: 0, profilePicture: "", role: "" }] as User[])
@@ -104,19 +112,19 @@ const adminPanel = () => {
 
   //Medical Record States
   const [patientList, setPatientList] = useState([] as PatientObj[])
-  const [selectedPat, setSelectedPat] = useState({ parentPic: "/default.jpg", patientFirstName: "", patientLastName: "", parentFirstName: '', parentLastName: '', patientId: 0, } as PatientObj)
+  const [selectedPat, setSelectedPat] = useState({ parentPic: "", patientFirstName: "", patientLastName: "", parentFirstName: '', parentLastName: '', patientId: 0, } as PatientObj)
   const [currentPatient, setCurrentPatient] = useState({} as Patient | undefined) // medical record
 
   // Appointment States
-  const [appointmentList, setAppointmentList] = useState([{ id: 0, firstName: "", lastName: "", email: "", userName: "", createdAt: "", profilePicture: "", price: 0 }] as Doctor[])
+  const [appointmentList, setAppointmentList] = useState<any[]>([])
   const [openModalAppointmentAdd, setOpenModalAppointmentAdd] = useState(false)
   const [openModalAppointmentEdit, setOpenModalAppointmentEdit] = useState(false)
   const [appointmentToDelete, setAppointmentToDelete] = useState<any>()
 
   // Statistics States
-  const [doctorListStat, setDoctorListStat] = useState([{ title: "", link: "", thumbnail: "/default.jpg", numberOfReviews: 0, avarageRating: 0, id: 0 }] as DoctorStat[])
-  const [selected, setSelected] = useState({ title: "", link: "", thumbnail: "/default.jpg", numberOfReviews: 0, avarageRating: 0, id: 0 } as DoctorStat)
-  const [doctorToView, setDoctorToView] = useState({ title: "", link: "", thumbnail: "/default.jpg", numberOfReviews: 0, avarageRating: 0, id: 0 } as DoctorStat)
+  const [doctorListStat, setDoctorListStat] = useState([] as DoctorStat[])
+  const [selected, setSelected] = useState({ title: "", link: "", thumbnail: "", numberOfReviews: 0, avarageRating: 0, id: 0 } as DoctorStat)
+  const [doctorToView, setDoctorToView] = useState({ title: "", link: "", thumbnail: "", numberOfReviews: 0, avarageRating: 0, id: 0 } as DoctorStat)
 
   const handlePageLoad = () => {
     if (localStorage.getItem("role") !== "admin") {
@@ -133,7 +141,7 @@ const adminPanel = () => {
   //User Functions
   async function fetchUserList() {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/all/users/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/get/all/users/${localStorage.getItem("userId")}`,
       { headers }
     );
     if (!response.ok) {
@@ -150,7 +158,7 @@ const adminPanel = () => {
   };
   async function handleDeleteUser(id: number) {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/delete/user/${id}/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/delete/user/${id}/${localStorage.getItem("userId")}`,
       { method: 'DELETE', headers }
     );
     if (response.ok) {
@@ -159,7 +167,7 @@ const adminPanel = () => {
   };
   async function fetchUser(id: number) {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/user/${id}/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/get/user/${id}/${localStorage.getItem("userId")}`,
       { headers }
     );
     if (!response.ok) {
@@ -176,7 +184,7 @@ const adminPanel = () => {
   //Medical Record Functions
   async function fetchPatientList() {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/all/patientsObj/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/get/all/patientsObj/${localStorage.getItem("userId")}`,
       { headers }
     );
     if (!response.ok) {
@@ -241,7 +249,7 @@ const adminPanel = () => {
   // Doctor Functions
   async function fetchDoctorList() {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/all/doctors/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/get/all/doctors/${localStorage.getItem("userId")}`,
       { headers }
     );
     if (!response.ok) {
@@ -257,7 +265,7 @@ const adminPanel = () => {
   };
   async function handleDeleteDoctor(id: number) {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/delete/doctor/${id}/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/delete/doctor/${id}/${localStorage.getItem("userId")}`,
       { method: 'DELETE', headers }
     );
     if (response.ok) {
@@ -266,7 +274,7 @@ const adminPanel = () => {
   };
   async function fetchDoctor(id: number) {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/doctor/${id}/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/get/doctor/${id}/${localStorage.getItem("userId")}`,
       { headers }
     );
     if (!response.ok) {
@@ -283,7 +291,7 @@ const adminPanel = () => {
   // Patient Functions
   async function fetchPatientListAdmin() {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/all/patients/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/get/all/patients/${localStorage.getItem("userId")}`,
       { headers }
     );
     if (!response.ok) {
@@ -296,7 +304,7 @@ const adminPanel = () => {
   };
   async function handleDeletePatient(id: number) {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/delete/patient/${id}/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/delete/patient/${id}/${localStorage.getItem("userId")}`,
       { method: 'DELETE', headers }
     );
     if (response.ok) {
@@ -305,7 +313,7 @@ const adminPanel = () => {
   };
   async function fetchPatient(id: number) {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/patient/${id}/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/get/patient/${id}/${localStorage.getItem("userId")}`,
       { headers }
     );
     if (!response.ok) {
@@ -322,7 +330,7 @@ const adminPanel = () => {
   // Appointment Functions
   async function fetchAppointmentList() {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/all/appointments/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/get/all/appointments/${localStorage.getItem("userId")}`,
       { headers }
     );
     if (!response.ok) {
@@ -335,7 +343,7 @@ const adminPanel = () => {
   };
   async function handleDeleteAppointment(id: number) {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/delete/appointment/${id}/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/delete/appointment/${id}/${localStorage.getItem("userId")}`,
       { method: 'DELETE', headers }
     );
     if (response.ok) {
@@ -344,7 +352,7 @@ const adminPanel = () => {
   };
   async function fetchAppointment(id: number) {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/get/appointment/${id}/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`,
+      `${BASE_URL}/get/appointment/${id}/${localStorage.getItem("userId")}`,
       { headers }
     );
     if (!response.ok) {
@@ -361,7 +369,7 @@ const adminPanel = () => {
   // Statistics Functions
   async function fetchDoctorListStat() {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/doctorList`,
+      `${BASE_URL}/doctorList`,
       { headers }
     );
     if (!response.ok) {

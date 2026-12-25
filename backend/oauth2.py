@@ -9,6 +9,11 @@ load_dotenv()
 
 # Configuration
 SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    if os.getenv("DB_URL"):
+        raise RuntimeError("SECRET_KEY environment variable is required in production")
+    print("⚠️ SECRET_KEY not set. Using insecure default for local SQLite development only.")
+    SECRET_KEY = "dev-local-sqlite-secret-change-me"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))  # Default: 1 hour
 

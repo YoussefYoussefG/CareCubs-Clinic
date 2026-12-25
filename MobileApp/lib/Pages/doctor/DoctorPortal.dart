@@ -116,7 +116,7 @@ class _DoctorPortalState extends State<DoctorPortal> {
               icon: Container(
                 width: 35,
                 height: 35,
-                child: Image(image: AssetImage('assets/icon/editProfile.png'))
+                child: Image(image: AssetImage('assets/icon/edit_profile.png'))
                 ),
               onPressed: (){
                 Scaffold.of(context).openEndDrawer();
@@ -151,7 +151,7 @@ class _DoctorPortalState extends State<DoctorPortal> {
               width: 30,
               height: 30,
               child: Image(
-                image: AssetImage('assets/icon/editProfile.png',
+                image: AssetImage('assets/icon/edit_profile.png',
                 
               )),
             ),

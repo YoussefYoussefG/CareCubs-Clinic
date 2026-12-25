@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import database
@@ -46,7 +47,7 @@ async def signup(
         lastName=user.lastName,
         PhoneNumber=user.phone,
         role="customer",
-        profilePicture="https://i.imgur.com/9g7aq8u.png",
+        profilePicture=None,
     )
     db.add(new_user)
     db.commit()
@@ -94,7 +95,7 @@ async def add_user(
         lastName=user.lastName,
         PhoneNumber=user.phone,
         role=user.role,
-        profilePicture="https://i.imgur.com/9g7aq8u.png",
+        profilePicture=None,
     )
     db.add(new_user)
     db.commit()
@@ -134,6 +135,7 @@ async def get_own_profile(
     current_user=Depends(deps.get_current_user),
     db: Session = Depends(database.get_db),
 ):
+    deps.verify_user_or_admin(current_user, userId)
     user = db.query(models.User).filter(models.User.userId == userId).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -151,6 +153,7 @@ async def get_user_by_admin(
     admin: models.User = Depends(deps.require_admin),
     db: Session = Depends(database.get_db),
 ):
+    deps.verify_user_or_admin(current_user, userId)
     user = db.query(models.User).filter(models.User.userId == userId).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -195,14 +198,16 @@ async def get_user_counts(
     admin: models.User = Depends(deps.require_admin),
     db: Session = Depends(database.get_db),
 ):
-    users = db.query(models.User).all()
-    customers = sum(1 for u in users if u.role == "customer")
-    admins = sum(1 for u in users if u.role == "admin")
-    staff = sum(1 for u in users if u.role == "staff")
+    rows = (
+        db.query(models.User.role, func.count(models.User.userId))
+        .group_by(models.User.role)
+        .all()
+    )
+    counts = {role: int(count) for role, count in rows}
     return {
-        "totalNumberOfCustomers": customers,
-        "totalNumberOfAdmins": admins,
-        "totalNumberOfStaff": staff,
+        "totalNumberOfCustomers": counts.get("customer", 0),
+        "totalNumberOfAdmins": counts.get("admin", 0),
+        "totalNumberOfStaff": counts.get("staff", 0),
     }
 
 
@@ -219,6 +224,7 @@ async def update_user(
     current_user=Depends(deps.get_current_user),
     db: Session = Depends(database.get_db),
 ):
+    deps.verify_user_or_admin(current_user, userId)
     # Check username uniqueness
     if db.query(models.User).filter(
         models.User.userName == user.userName, models.User.userId != userId
@@ -234,6 +240,12 @@ async def update_user(
     existing = db.query(models.User).filter(models.User.userId == userId).first()
     if not existing:
         raise HTTPException(status_code=404, detail="User not found")
+
+    if user.password != "" and not utils.is_complex_password(user.password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password is not complex enough. It must be at least 8 characters long, contain uppercase, lowercase, digit, and special characters.",
+        )
 
     hashed_password = existing.password if user.password == "" else utils.hash(user.password)
 
@@ -280,6 +292,12 @@ async def update_user_by_admin(
     if not existing:
         raise HTTPException(status_code=404, detail="User not found")
 
+    if user.password != "" and not utils.is_complex_password(user.password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password is not complex enough. It must be at least 8 characters long, contain uppercase, lowercase, digit, and special characters.",
+        )
+
     hashed_password = existing.password if user.password == "" else utils.hash(user.password)
 
     db.query(models.User).filter(models.User.userId == user.userId).update({
@@ -315,8 +333,16 @@ async def delete_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    # Clean up related data
+    # Clean up related data to satisfy FK constraints
+    patient_ids = [
+        row[0] for row in db.query(models.Patient.id).filter(models.Patient.parentId == userId).all()
+    ]
+    if patient_ids:
+        db.query(models.MedicalRecord).filter(models.MedicalRecord.patientId.in_(patient_ids)).delete(synchronize_session=False)
+        db.query(models.MRAccess).filter(models.MRAccess.patientId.in_(patient_ids)).delete(synchronize_session=False)
     db.query(models.Appointment).filter(models.Appointment.parentId == userId).delete()
+    db.query(models.Review).filter(models.Review.parentId == userId).delete()
+    db.query(models.FCMToken).filter(models.FCMToken.userId == userId).delete()
     db.query(models.Patient).filter(models.Patient.parentId == userId).delete()
 
     db.delete(user)

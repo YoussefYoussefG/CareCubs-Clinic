@@ -49,7 +49,7 @@ const Table = (
         );
     };
     let tableHeaders = headers.map((header) => {
-        return <div style={{ width: header.size }} className="flex p-2 items-center justify-center">{header.label}</div>
+        return <div key={header.label} style={{ width: header.size }} className="flex p-2 items-center justify-center">{header.label}</div>
     })
     return (
         <div className={styles.table_container} style={{ width, height }}>

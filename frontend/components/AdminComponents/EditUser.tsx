@@ -5,6 +5,7 @@ import { Transition } from '@headlessui/react';
 import { cn } from "@/utils/cn";
 import { CircularProgress } from '@mui/material';
 import { useRouter } from 'next/navigation';
+import { BASE_URL } from "@/services/api";
 interface User {
     userId: number,
     firstName: string,
@@ -65,7 +66,7 @@ const EditUser = ({ openModal, setOpenModal, user, setUser }: { openModal: boole
             body: JSON.stringify(formData),
         };
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_NAME}/update/user/admin/${localStorage.getItem("userId")}?token=${localStorage.getItem("accessToken")}`, requestOptions);
+            const response = await fetch(`${BASE_URL}/update/user/admin/${localStorage.getItem("userId")}`, requestOptions);
             if (response.status === 201 || response.status === 200) {
                 setLoading(false)
                 setOpenModal(!openModal)

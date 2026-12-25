@@ -2,6 +2,7 @@
 import React, { useState, Fragment } from 'react';
 import { formatTime, formatTimeNum } from '@/utils/formatFuncs';
 import { Transition } from '@headlessui/react';
+import { BASE_URL } from "@/services/api";
 
 interface Appointment {
   id: number,
@@ -27,7 +28,7 @@ const DoctorAppointmentTable = ({ appointments, selectedDrId, currentPatientId }
       body: JSON.stringify(data)
     };
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SERVER_NAME}/add/appointment?token=${localStorage.getItem("accessToken")}`, requestOptions
+      `${BASE_URL}/add/appointment`, requestOptions
     );
     if (!response.ok) {
       console.log("ERRORRR")
